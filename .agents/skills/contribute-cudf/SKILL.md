@@ -1,6 +1,6 @@
 ---
 name: contribute-cudf
-description: Use this skill before writing or changing code or tests in the cudf repository, and again before opening or updating a pull request, to reuse existing code and keep the change small.
+description: Guides a code change in any cuDF component so that it reuses existing code, stays small, follows the review guides, and has clear pull request text. Use before writing or changing code or tests in the cuDF repository, and again before opening or updating a pull request. Not for reviewing a change that is ready (use review-cudf).
 ---
 
 # Contribute to cuDF

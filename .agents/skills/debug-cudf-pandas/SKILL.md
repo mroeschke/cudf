@@ -1,6 +1,6 @@
 ---
 name: debug-cudf-pandas
-description: Debug and fix pandas test suite failures under the cudf.pandas compatibility layer. Use when given pytest node IDs of failing pandas tests that need to be fixed for cudf.pandas compatibility.
+description: Debugs and fixes failures of the pandas test suite under cudf.pandas, by finding whether the cause is in cudf, the cudf.pandas proxy layer, or the test environment. Use when given pytest node IDs of failing pandas tests that must pass under cudf.pandas. Not for moving CI to a new pandas version or refreshing the skip and xfail lists in bulk (use update-pandas-testing).
 ---
 
 # Debug cudf.pandas Compatibility Failures
@@ -30,14 +30,9 @@ Read the "Unacceptable fixes" in [`python/cudf/REVIEW_GUIDELINES.md`](../../../p
 
 Before starting, verify you are at the repository root. All commands in this skill assume the working directory is the cudf repository root.
 
-**Setting up and refreshing the test checkout.** The test harness lives in `pandas-testing/pandas-tests/`. The runner performs first-time setup (cloning pandas, copying the test tree, rewriting imports) *only* when the relevant directories are missing; once they exist it runs against them as-is and never refreshes them. The xfail/skip markers are applied by a pytest plugin loaded fresh on every run (`-p cudf.pandas.scripts.pandas-testing-plugin`), not by appending to the pandas `conftest.py`, so repeated runs do not accumulate duplicate hook registrations.
-
-Because the runner never refreshes an existing checkout, do not rely on its contents being current, and be aware that any edit you make under `pandas-testing/` persists into every subsequent run. Never modify the vendored pandas test files (the `tests/**.py` tree — see the "never modify the pandas test files" rule below); a stray edit there will silently follow you and can derail your investigation. Delete the checkout whenever it may be stale. In particular, if you change `python/cudf/cudf/pandas/scripts/run-pandas-tests.sh` in a way that affects what it places in `pandas-testing/`, the existing checkout will not reflect that change — delete it before re-running so the runner rebuilds it. The runner uses two independent guards: it clones pandas into `pandas-testing/pandas/` only if that directory is missing, and copies the test tree into `pandas-testing/pandas-tests/` only if *that* is missing. So removing just `pandas-tests/` re-copies a clean test tree **from the existing clone**, while picking up a new pandas version (the clone is pinned to the tag matching the installed pandas) requires removing the whole `pandas-testing/` so the clone is refetched:
-
-```bash
-rm -rf pandas-testing/pandas-tests/   # re-copy a clean test tree from the existing clone
-rm -rf pandas-testing/                # full reset, e.g. after a pandas version change or a change to run-pandas-tests.sh
-```
+Read [`pandas-test-harness.md`](../update-pandas-testing/references/pandas-test-harness.md) in the `update-pandas-testing` skill before you start. It describes the `pandas-testing/` checkout that `run-pandas-tests.sh` creates, the pytest options it adds, the five plugin dictionaries, and `xfail_strict`. The gotchas for this skill:
+- The runner never refreshes an existing checkout, and any edit under `pandas-testing/` persists into every later run. Never modify the vendored pandas test files; a stray edit there silently follows you and can derail your investigation.
+- Reset the checkout, as the reference shows, whenever it may be stale: after a pandas version change, or after you change `run-pandas-tests.sh`.
 
 Set up the development environment as the `build-test-cudf` skill says, with libcudf, pylibcudf, and cudf built and cudf installed in editable mode. The cudf Python package is almost entirely pure Python, so changes to `.py` files then take effect immediately — no rebuild is needed.
 
@@ -58,17 +53,7 @@ Node IDs with parameters like `[Float64-False-False-first]` target a specific pa
 
 ## Step 0 — Update pandas-testing-plugin.py
 
-The file `python/cudf/cudf/pandas/scripts/pandas-testing-plugin.py` contains five dictionaries that gate how tests are handled:
-
-- **`NODEIDS_TO_SKIP`** — tests marked `skip` (not run at all).
-- **`NODEIDS_TO_SKIP_WHEN_SHARDED`** — tests marked `skip` only when the run is sharded.
-- **`NODEIDS_PATHS_TO_SKIP`** — prefix-based path skips covering entire modules.
-- **`NODEIDS_THAT_MAY_FAIL`** — tests marked `xfail(strict=False)` (flaky or environment-sensitive).
-- **`NODEIDS_THAT_FAIL`** — tests marked `xfail` (expected to fail).
-
-Keys in every dictionary are alphabetically sorted.
-
-The pandas-tests harness runs with `xfail_strict = true` (set in the `pandas-tests/pyproject.toml` that `run-pandas-tests.sh` writes). A test listed in `NODEIDS_THAT_FAIL` that now *passes* is reported as `XPASS(strict)` and fails the run.
+The five dictionaries in `python/cudf/cudf/pandas/scripts/pandas-testing-plugin.py` gate how tests are handled (see the harness reference). Because the harness runs with `xfail_strict = true`, a test listed in `NODEIDS_THAT_FAIL` that now *passes* is reported as `XPASS(strict)` and fails the run.
 
 Search for the node ID:
 
@@ -97,7 +82,7 @@ bash python/cudf/cudf/pandas/scripts/run-pandas-tests.sh \
     -xvs
 ```
 
-On the first run the script clones the matching pandas version and copies the test tree (subsequent runs reuse it). It runs pytest with both `-p cudf.pandas` and the marker plugin `-p cudf.pandas.scripts.pandas-testing-plugin`, and automatically applies `-m "not slow and not single_cpu and not db and not network"` and `--disable-warnings`. Substitute your actual node ID.
+On the first run the script creates the `pandas-testing/` checkout, and later runs reuse it. Substitute your actual node ID.
 
 **If the test passes**: the xfail entry was stale. Commit only the `pandas-testing-plugin.py` change and stop.
 
@@ -209,7 +194,7 @@ If the test **also fails under vanilla pandas**, the issue is NOT a cudf bug. Co
 - **Version mismatch**: the installed version of a third-party library differs from what pandas CI uses.
 - **Pandas test bug**: the test itself is broken (e.g. relies on side effects of other packages being present).
 
-Resolution for dependency gaps: add the missing package to `dependencies.yaml` under the `test_python_pandas_tests` section (for conda environments that don't use pip extras), then run `rapids-dependency-file-generator` to propagate. See Step 4c.
+Resolution for dependency gaps: see Step 4c.
 
 Resolution for pandas bugs: xfail the test with an explanation string that describes why it's a pandas/upstream issue, and optionally write up a bug report for upstream.
 
@@ -218,8 +203,6 @@ Resolution for pandas bugs: xfail the test with an explanation string that descr
 ## Step 4a — Fix a cudf Implementation Bug
 
 The fix must be **tightly scoped** and try to keep it minimal. Fixing one edge case can break another test. Do not refactor surrounding code while fixing, and do not add `mode.pandas_compatible` guards (ask the user first).
-
-**Classify the failure mode** before writing a fix: is it a specific issue (e.g. one method handles a keyword incorrectly) or a broad failure mode (e.g. dtype casting inconsistency that affects many operations)? For broad issues, consider whether the fix should be applied at a shared/base level rather than patching individual methods.
 
 Common fix locations:
 
@@ -233,7 +216,7 @@ Common fix locations:
 | GroupBy operation | `python/cudf/cudf/core/groupby/` |
 | IO operation | `python/cudf/cudf/io/` |
 
-Note: `mode.pandas_compatible` is automatically set to `True` when cudf.pandas is active. Account for this in any conditional logic, but do not add new guards for it without explicit user approval.
+Note: `python/cudf/cudf/pandas/_wrappers/pandas.py` sets `mode.pandas_compatible` to `True` when cudf.pandas is active. Account for this in any conditional logic.
 
 If the bug is not in cudf core, move to cudf.pandas-specific fixes.
 
@@ -259,37 +242,8 @@ Only reach this step after Step 3a has confirmed that cudf itself is correct. So
 
 ## Step 4c — Fix a Dependency or Environment Gap
 
-Only reach this step if Step 3d confirmed the test also fails under vanilla pandas due to a missing package or version mismatch.
+Only reach this step if Step 3d confirmed the test also fails under vanilla pandas due to a missing package or version mismatch. Follow [`references/dependency-gaps.md`](references/dependency-gaps.md): find the package that pandas CI installs, add it to the `test_python_pandas_tests` group in `dependencies.yaml`, and run `rapids-dependency-file-generator`. If the test still fails with the package present, xfail it with a reason that names the root cause.
 
-1. **Identify the missing dependency.** Check what pandas CI installs by examining their CI config files (available in `pandas-testing/pandas/ci/deps/`). Common culprits: `xlsxwriter`, `lxml`, `odfpy`, `python-calamine`, `pyxlsb`.
-
-2. **Add to `dependencies.yaml`** under the `test_python_pandas_tests` section, which the `pandas_tests` file key includes. Pip installs get these packages from the `pandas[...]` extras; conda environments list them explicitly in the `output_types: [conda]` block:
-
-```yaml
-  test_python_pandas_tests:
-    common:
-      ...
-      # mimics pandas extras for conda
-      - output_types: [conda]
-        packages:
-          - <new-package>
-```
-
-3. **Regenerate dependency files:**
-
-```bash
-rapids-dependency-file-generator
-```
-
-This propagates the change to `python/cudf/pyproject.toml` and any other generated files.
-
-4. **If the test still fails even with the dependency present** (e.g. the test has a genuine pandas/upstream bug that happens regardless), xfail it with an explanation:
-
-```python
-"tests/io/excel/test_openpyxl.py::test_name": "<root cause explanation>",
-```
-
-The explanation string in the xfail dict should describe the *root cause* (e.g. "openpyxl limitation", "pandas test bug: assumes xlsxwriter present"), not just the error message.
 ---
 
 ## Step 5 — Verify the Fix
@@ -367,15 +321,7 @@ For intentional divergence: stop and ask the user. In most cases, the goal is to
 
 ## Important Notes
 
-- `mode.pandas_compatible` is automatically set to `True` when `cudf.pandas` is active. This is done at the end of `python/cudf/cudf/pandas/_wrappers/pandas.py`.
-- cudf Python is almost entirely pure Python — for inplace installs, changes to `.py` files take effect immediately without rebuilding.
-- The xfail/skip markers are applied by a pytest plugin (`-p cudf.pandas.scripts.pandas-testing-plugin`) loaded fresh on every run, not by appending to the pandas `conftest.py`. The runner sets up `pandas-testing/` only when it is missing and never refreshes it afterward, so if you modify `python/cudf/cudf/pandas/scripts/run-pandas-tests.sh` in a way that changes the `pandas-testing/` directory, delete it before re-running the script. Deleting only `pandas-tests/` re-copies the test tree from the existing clone; to pick up a new pandas version delete the whole `pandas-testing/`, since the `pandas/` clone is guarded separately and is not refetched by removing `pandas-tests/` alone.
-- Keys in all five `pandas-testing-plugin.py` dictionaries must remain in alphabetical order.
 - Never write comments that explain what old code was replaced — write comments about what the code does and why.
 - Never modify the pandas test files themselves — fix cudf, not pandas.
 - Never fix the testing APIs (like `assert_frame_equal`, `assert_series_equal`) — fix the actual APIs that produce wrong results.
-- First see if the problem is in cudf classic and fix it there; if not, then move over to cudf.pandas.
-- The pandas-tests harness runs with `xfail_strict = true`, so a stale `NODEIDS_THAT_FAIL` entry that now passes reports `XPASS(strict)` and fails the run. Remove the stale entry so the test reports `PASSED`.
-- When a fix requires adding a test dependency, update `dependencies.yaml` (under `test_python_pandas_tests` for conda environments) and run `rapids-dependency-file-generator` to propagate. Never manually edit the generated `pyproject.toml` entries marked as auto-generated.
-- Always verify vanilla pandas behavior before implementing proxy-layer fixes. If the test also fails without cudf.pandas, the problem is upstream or environmental, not a cudf bug.
-- xfail explanation strings should describe the root cause ("openpyxl limitation", "pandas test assumes xlsxwriter is installed"), not just the error type ("AssertionError", "IndexError").
+- Never manually edit the generated `pyproject.toml` entries marked as auto-generated. Run `rapids-dependency-file-generator` instead.

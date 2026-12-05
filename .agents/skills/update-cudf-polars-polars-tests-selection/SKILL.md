@@ -1,6 +1,6 @@
 ---
 name: update-cudf-polars-polars-tests-selection
-description: Regenerates the versioned GPU-executing test selection for the upstream Polars suite. Use after a Polars upgrade, when the minimum supported Polars version is raised, or when the nightly cudf-polars run-list audit reports drift.
+description: Regenerates the versioned selection of upstream Polars tests that run on the GPU in cudf-polars CI (`ci/cudf_polars/gpu_test_run_list.json`). Use after a Polars upgrade, when the minimum supported Polars version is raised, or when the nightly cudf-polars run-list audit reports drift. Not for the rest of a Polars upgrade (use upgrade-polars).
 ---
 
 # Update the upstream Polars GPU test selection
@@ -107,7 +107,7 @@ version. Remove them in the same PR that raises the lower bound of the `polars`
 requirement in `python/cudf_polars/pyproject.toml`:
 
 ```bash
-python .agents/skills/update-cudf-polars-polars-tests-selection/prune-run-list.py
+python .agents/skills/update-cudf-polars-polars-tests-selection/scripts/prune-run-list.py
 ```
 
 The script reads the minimum supported version from the `polars` requirement
@@ -117,7 +117,7 @@ With `uv`, pass that bound directly:
 
 ```bash
 uv run --python "$(sed -n 's/^requires-python = "\(.*\)"$/\1/p' python/cudf_polars/pyproject.toml)" \
-    .agents/skills/update-cudf-polars-polars-tests-selection/prune-run-list.py
+    .agents/skills/update-cudf-polars-polars-tests-selection/scripts/prune-run-list.py
 ```
 
 Without `uv`, use any such Python that has `packaging` installed.

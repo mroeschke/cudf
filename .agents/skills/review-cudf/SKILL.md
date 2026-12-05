@@ -1,6 +1,6 @@
 ---
 name: review-cudf
-description: Review cuDF pull requests or local diffs, using repository guidelines and targeted execution to investigate correctness, compatibility, and performance risks.
+description: Reviews a cuDF pull request or local diff in any component, using the review guides for the changed paths and targeted runs to find correctness, compatibility, and performance problems. Use when asked to review a cuDF pull request, branch, or diff. Not for writing or changing the code yourself (use contribute-cudf).
 ---
 
 # Review cuDF

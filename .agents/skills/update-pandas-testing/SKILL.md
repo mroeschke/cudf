@@ -1,6 +1,6 @@
 ---
 name: update-pandas-testing
-description: Use when updating pandas for cudf.pandas testing in CI, or when updating the skip and expected-failure lists in python/cudf/cudf/pandas/scripts/pandas-testing-plugin.py
+description: Updates the pandas version that cudf.pandas CI tests against, and the skip and expected-failure lists in `python/cudf/cudf/pandas/scripts/pandas-testing-plugin.py`. Use when updating pandas for cudf.pandas testing in CI, or when refreshing those lists. Not for fixing the cause of specific failing pandas tests (use debug-cudf-pandas).
 ---
 
 # pandas testing for cudf.pandas
@@ -16,26 +16,10 @@ This skill updates the pandas unit testing of cudf.pandas in CI. A successful up
     ```
     In a pip devcontainer, generate them with `--output requirements` instead and install them with `pip install -r`.
 
-Notes on the development environment:
-- cudf must be installed in editable mode from this repository. `run-pandas-tests.sh` loads the plugin as `-p cudf.pandas.scripts.pandas-testing-plugin`, so the plugin is imported from the installed cudf package. If cudf is not an editable install, edits to `python/cudf/cudf/pandas/scripts/pandas-testing-plugin.py` have no effect. Verify with `python -c "import cudf; print(cudf.__file__)"`.
+Read [`references/pandas-test-harness.md`](references/pandas-test-harness.md) before you start. It describes the `pandas-testing/` checkout that `run-pandas-tests.sh` creates, the pytest options it adds, the five `pandas-testing-plugin.py` dictionaries and the order in which they apply, and `xfail_strict`. The gotchas for this skill:
+- cudf must be installed in editable mode from this repository, or edits to the plugin have no effect.
+- The script never refreshes an existing `pandas-testing/` checkout. Always run it from a fresh working directory (outside the cudf repository) for each pandas version.
 - The environment may contain extra packages, or different versions of optional packages, than the `pandas-tests` CI job installs. These can cause spurious local-only failures. Do not add these to the plugin; confirm a failure is reproducible in CI's dependency set before recording it.
-- `run-pandas-tests.sh` creates a `pandas-testing/` directory in the current working directory. It clones the `v<installed pandas version>` tag into `pandas-testing/pandas` and copies the tests into `pandas-testing/pandas-tests`, but only if those directories do not already exist. If they exist from an earlier pandas version, the old tests are silently reused. Always run the script from a fresh working directory (outside the cudf repository) for each pandas version.
-
-## The `pandas-testing-plugin.py` dictionaries
-
-`python/cudf/cudf/pandas/scripts/pandas-testing-plugin.py` marks tests to skip or as expected to fail before the tests are run. Each dictionary has keys that are pytest node ids of the form `tests/<path>.py::<test>[<params>]` and values that are a short reason. The node ids are relative to the `pandas-testing/pandas-tests` directory, which is where pytest runs. Keep the keys in each dictionary in alphabetical order.
-
-| Dictionary | Marker applied | Use for |
-|---|---|---|
-| `NODEIDS_TO_SKIP` | `skip` | Tests of behavior that cudf.pandas cannot support, for example tests of private pandas APIs |
-| `NODEIDS_PATHS_TO_SKIP` | `skip` | Keys are node id prefixes; skips a whole file, directory, or test name |
-| `NODEIDS_TO_SKIP_WHEN_SHARDED` | `skip`, only with `--num-shards` > 1 | Tests that fail only because sharding changes the test order |
-| `NODEIDS_THAT_MAY_FAIL` | `xfail(strict=False)` | Flaky or environment-sensitive tests |
-| `NODEIDS_THAT_FAIL` | `xfail` (strict) | Tests that fail because of a bug in cudf.pandas, or a bug or bad assumption in pandas |
-
-`pytest_collection_modifyitems` checks the dictionaries in this order and applies only the first match: `NODEIDS_TO_SKIP`, `NODEIDS_TO_SKIP_WHEN_SHARDED`, `NODEIDS_PATHS_TO_SKIP`, `NODEIDS_THAT_MAY_FAIL`, `NODEIDS_THAT_FAIL`.
-
-The vendored `pyproject.toml` in `run-pandas-tests.sh` sets `xfail_strict = true`. So a test in `NODEIDS_THAT_FAIL` that now passes is reported as `[XPASS(strict)]` and fails the run.
 
 ## Skip tests of non-public pandas APIs
 
@@ -110,7 +94,7 @@ The `-m "not slow and not single_cpu and not db and not network"` filter in `run
 
 ### Remove entries that never apply
 
-`pytest_collection_modifyitems` applies only the first dictionary that matches a test, in the order given in "The `pandas-testing-plugin.py` dictionaries". List the entries that an earlier dictionary already covers:
+`pytest_collection_modifyitems` applies only the first dictionary that matches a test, in the order given in `references/pandas-test-harness.md`. List the entries that an earlier dictionary already covers:
 ```python
 import runpy
 

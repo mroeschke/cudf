@@ -1,6 +1,6 @@
 ---
 name: write-cudf-issue
-description: Draft or file NVIDIA/cudf issues from bug reports, performance investigations, feature proposals, story plans or follow-up work from a pull request review. Not for PR descriptions or comments on existing issues.
+description: Drafts or files NVIDIA/cudf issues for any component from bug reports, performance investigations, feature proposals, story plans, or follow-up work from a pull request review. Use when asked to write, draft, or open a cuDF issue. Not for pull request descriptions or comments on existing issues.
 ---
 
 # Writing a cuDF issue

@@ -1,6 +1,6 @@
 ---
 name: build-test-cudf-java
-description: Build and test cudf Java bindings (cudf-java) in a cudf devcontainer or a local conda environment. Use when the user asks to build, compile, or test Java code in the cudf repository.
+description: Builds and tests the cuDF Java bindings (cudf-java, in `java/`) against a local or nightly libcudf, in a cuDF devcontainer or a local conda environment. Use when the user asks to build, compile, or test Java code in the cuDF repository. Not for libcudf or the Python packages (use build-test-cudf).
 ---
 
 # Build and Test cudf-java

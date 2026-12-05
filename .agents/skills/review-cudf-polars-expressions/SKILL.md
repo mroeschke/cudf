@@ -1,6 +1,6 @@
 ---
 name: review-cudf-polars-expressions
-description: Use when implementing or reviewing support for Polars Expressions in cudf-polars
+description: Implements GPU support for a Polars expression in cudf-polars (`python/cudf_polars`), from IR translation to tests for every supported Polars version, and gives the checklist to review such a change. Use when adding or extending support for a Polars expression in cudf-polars, or reviewing a change that does. Not for raising the supported Polars version (use upgrade-polars).
 ---
 
 # Polars Expression implementation in cudf-polars

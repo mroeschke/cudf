@@ -1,6 +1,6 @@
 ---
 name: update-narwhals-testing
-description: Use when updating Narwhals for cudf-polars and cudf testing in CI
+description: Updates the Narwhals version that cudf-polars, cudf, and cudf.pandas CI test against, and the skip and xfail lists in the three `ci/narwhals_*_test_plugin.py` files. Use when updating Narwhals for cudf-polars and cudf testing in CI, or when the Narwhals CI tests start to fail.
 ---
 
 # Narwhals testing for cudf-polars and cudf

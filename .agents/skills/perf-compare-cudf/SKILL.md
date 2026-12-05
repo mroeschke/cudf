@@ -1,6 +1,6 @@
 ---
 name: perf-compare-cudf
-description: Benchmark a cuDF branch, WIP changes, or a PR against the `main` branch
+description: Compares libcudf NVBench results of a cuDF branch, uncommitted changes, or a pull request against `main`, and reports the meaningful speedups and regressions. Use when asked whether a change makes libcudf faster or slower, or to benchmark a change against `main`. Not for building or running benchmarks without a comparison (use build-test-cudf).
 ---
 
 Use this skill when the user asks to compare libcudf benchmark performance for:

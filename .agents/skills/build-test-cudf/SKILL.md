@@ -50,7 +50,7 @@ Before each test or benchmark run, run `nvidia-smi` and pick an idle GPU. Other 
 
 ## 4. GitHub CLI
 
-Never run `gh auth login` or `gh auth token` yourself. If a `gh` command fails because authentication is missing, ask the user to run `gh auth login`. Bundled scripts, such as `reproduce-ci/run.sh`, can use `gh auth token` internally.
+Never run `gh auth login` or `gh auth token` yourself. If a `gh` command fails because authentication is missing, ask the user to run `gh auth login`. Bundled scripts, such as `reproduce-ci/scripts/run.sh`, can use `gh auth token` internally.
 
 ## 5. Fix build errors
 
