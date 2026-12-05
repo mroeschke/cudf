@@ -31,8 +31,8 @@ reviews:
   review_status: false
 
   # Path-specific review instructions
-  # Note: Detailed C++/CUDA and Python review guidelines are in cpp/REVIEW_GUIDELINES.md and python/REVIEW_GUIDELINES.md,
-  # with package-specific additions in python/pylibcudf/REVIEW_GUIDELINES.md and python/cudf_polars/REVIEW_GUIDELINES.md
+  # Note: Detailed review guidelines are in the REVIEW_GUIDELINES.md files, and the agent skills in
+  # .agents/skills/ are scoped to the paths they cover. Both are listed under knowledge_base.code_guidelines.
   path_instructions:
     - path: "docs/**/*"
       instructions: |
@@ -83,3 +83,32 @@ knowledge_base:
       - files: "cpp/doxygen/developer_guide/BENCHMARKING.md"
         applyTo: "cpp/benchmarks/**"
       - "CONTRIBUTING.md"
+      # CodeRabbit applies each .agents/skills/<name>/SKILL.md to the whole repository
+      # unless an entry here maps it. contribute-cudf stays repository-wide.
+      - files: ".agents/skills/build-test-cudf-java/SKILL.md"
+        applyTo: "java/**"
+      - files: ".agents/skills/debug-cudf-pandas/SKILL.md"
+        applyTo: "python/cudf/cudf/pandas/**"
+      - files: ".agents/skills/update-pandas-testing/SKILL.md"
+        applyTo: "python/cudf/cudf/pandas/**"
+      - files: ".agents/skills/review-cudf-polars-expressions/SKILL.md"
+        applyTo: "python/cudf_polars/**,ci/cudf_polars/**"
+      - files: ".agents/skills/update-cudf-polars-polars-tests-selection/SKILL.md"
+        applyTo: "python/cudf_polars/**,ci/cudf_polars/**"
+      - files: ".agents/skills/upgrade-polars/SKILL.md"
+        applyTo: "python/cudf_polars/**,ci/cudf_polars/**"
+      - files: ".agents/skills/update-narwhals-testing/SKILL.md"
+        applyTo: "ci/narwhals_*,ci/test_narwhals.sh"
+      # Workflow-only skills apply only when the skill itself changes.
+      - files: ".agents/skills/build-test-cudf/SKILL.md"
+        applyTo: ".agents/skills/build-test-cudf/**"
+      - files: ".agents/skills/perf-compare-cudf/SKILL.md"
+        applyTo: ".agents/skills/perf-compare-cudf/**"
+      - files: ".agents/skills/reproduce-ci/SKILL.md"
+        applyTo: ".agents/skills/reproduce-ci/**"
+      - files: ".agents/skills/retarget-pr/SKILL.md"
+        applyTo: ".agents/skills/retarget-pr/**"
+      - files: ".agents/skills/review-cudf/SKILL.md"
+        applyTo: ".agents/skills/review-cudf/**"
+      - files: ".agents/skills/write-cudf-issue/SKILL.md"
+        applyTo: ".agents/skills/write-cudf-issue/**"
