@@ -7,7 +7,7 @@ description: Use when raising the supported Polars version range for cudf-polars
 
 This skill describes how to move the `polars` range that cudf-polars supports (for example
 `>=2.0,<2.1` to `>=2.1,<2.2`). It is distilled from the previous upgrade PRs, weighted toward
-the Polars 2.0 upgrade (rapidsai/cudf#24549). A bump is done when all of these pass locally:
+the Polars 2.0 upgrade (NVIDIA/cudf#24549). A bump is done when all of these pass locally:
 
 1. The cudf-polars unit tests, with **100% coverage** (CI uses `--cov-fail-under=100`).
 2. The upstream polars test suite with the injected GPU engine (`in-memory` and `spmd`).
@@ -18,7 +18,7 @@ the Polars 2.0 upgrade (rapidsai/cudf#24549). A bump is done when all of these p
 
 Do the main work against the **newest** polars you support: coverage and the upstream polars tests only run on it in CI. Then run the
 cudf-polars unit tests on the **oldest** supported polars too (Step 4). CI's wheel job (`wheel-tests-cudf-polars`, `POLARS_VERSIONS=earliest`
-in `ci/test_python_cudf_polars.sh`) does exactly that, and a test, xfail or assertion changed for the new version often breaks there.
+in `ci/test_wheel_cudf_polars.sh`) does exactly that, and a test, xfail or assertion changed for the new version often breaks there.
 
 ## Prerequisites
 
@@ -46,8 +46,7 @@ Ground rules:
 - Run long suites in the background with output to a log file, and check them later rather than waiting inline.
 - The narwhals pin lives in `dependencies.yaml` (`depends_on_narwhals`); read it there instead of assuming a version.
 - **CI under-reports failures.** Every test job stops at its first failure (`-x`, or xdist "stopping after N failures"), so a red PR
-  shows only a handful of tests. In the Polars 2.1 upgrade CI showed 3 unit and 4 upstream failures per job; the full local runs
-  had 37 unit failures and 153 (in-memory) / 65 (spmd) upstream failures. Treat CI as a smoke signal and triage from full local
+  shows only a handful of tests, and the full local runs find many more. Treat CI as a smoke signal and triage from full local
   runs (`--maxfail=300`, `--maxfail=100000`). Read CI logs with
   `gh pr checks <pr>` and `gh run view --job <job-id> --log-failed`. PR CI also runs only the upstream tests selected by the GPU run
   list (see `references/upstream-tests.md`), so a green PR says nothing about the unselected tests.
@@ -167,8 +166,8 @@ Do this right after the pin and the generator run, so the environment matches wh
 2. Run `rapids-dependency-file-generator` (the pre-commit hook above) so the generated files pick up the change.
 3. Create an environment from `dependencies.yaml` or from a generated file. CI builds it with
    `rapids-dependency-file-generator --output conda --file-key <key> --matrix "cuda=<ver>;arch=<arch>;py=<ver>;dependencies=<latest|oldest>"`
-   followed by `mamba env create -f` (`ci/test_python_common.sh`); the cudf-polars job uses the keys `test_python_other` and
-   `test_cudf_polars_compat` (`ci/test_python_cudf_polars.sh`, which also reads the polars version from the matrix). For a local
+   followed by `mamba env create -f` (`ci/test_python_common.sh`); the cudf-polars job uses the keys `test_python_other`,
+   `test_cudf_polars_compat`, and `test_cudf_polars_quent` (`ci/test_python_cudf_polars.sh`, which also reads the polars version from the matrix). For a local
    environment, `conda env create -n <name> -f conda/environments/all_cuda-<ver>_arch-<arch>.yaml` is the same set of packages.
    If the new polars release is not on conda-forge yet, `pip install polars==X.Y.Z` into the environment and run `pip check`.
 4. Build or install cudf-polars and the related libraries into it: `pip install -e python/cudf_polars`, with pylibcudf and libcudf
@@ -281,7 +280,7 @@ issues only when asked. Follow `references/drafting-issues.md` for the structure
 - Pins: `dependencies.yaml`, `python/cudf_polars/pyproject.toml`, `conda/recipes/cudf-polars/recipe.yaml`, `.pre-commit-config.yaml`
 - Version helpers: `python/cudf_polars/cudf_polars/utils/versions.py`
 - Translator: `python/cudf_polars/cudf_polars/dsl/translate.py`; IR in `dsl/ir.py`; expressions in `dsl/expressions/`
-- Test helpers: `cudf_polars/testing/asserts.py` (`assert_gpu_result_equal`, `assert_ir_translation_raises`, `assert_collect_raises`)
+- Test helpers: `cudf_polars/testing/asserts.py` (`assert_gpu_result_equal`, `assert_ir_translation_raises`, `assert_sink_result_equal`)
 - Upstream test lists: `python/cudf_polars/cudf_polars/testing/inject_gpu_engine.py`
 - CI scripts: `ci/test_python_cudf_polars.sh`, `ci/run_cudf_polars_pytests.sh`, `ci/test_cudf_polars_polars_tests.sh`,
   `ci/run_cudf_polars_polars_tests.sh`, `ci/test_narwhals.sh`, `ci/narwhals_cudf_*_test_plugin.py`

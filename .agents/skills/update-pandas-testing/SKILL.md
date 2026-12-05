@@ -5,7 +5,7 @@ description: Use when updating pandas for cudf.pandas testing in CI, or when upd
 
 # pandas testing for cudf.pandas
 
-This rule describes the procedure for updating the pandas unit testing of cudf.pandas in CI. A successful update involves verifying locally that the pandas unit tests run by `ci/cudf_pandas_scripts/pandas-tests/run.sh` all pass.
+This skill updates the pandas unit testing of cudf.pandas in CI. A successful update involves verifying locally that the pandas unit tests run by `ci/cudf_pandas_scripts/pandas-tests/run.sh` all pass.
 
 ## Prerequisites
 1. Prompt the user for a development environment. Assume that the provided environment already contains cudf, the target version of pandas, and the pandas test dependencies.
