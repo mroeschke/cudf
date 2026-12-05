@@ -1,11 +1,13 @@
 ---
 name: build-test-cudf-java
-description: Build and test cudf Java bindings (cudf-java) inside a cudf devcontainer. Use when the user asks to build, compile, or test Java code in the cudf repository.
+description: Build and test cudf Java bindings (cudf-java) in a cudf devcontainer or a local conda environment. Use when the user asks to build, compile, or test Java code in the cudf repository.
 ---
 
 # Build and Test cudf-java
 
 ## Prerequisites
+
+Use a devcontainer or a local conda environment, detected as the `build-test-cudf` skill says. That skill also covers choosing a GPU and the `gh` rules.
 
 ### JDK and Maven
 

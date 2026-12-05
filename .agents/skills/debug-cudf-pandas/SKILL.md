@@ -46,7 +46,7 @@ rm -rf pandas-testing/pandas-tests/   # re-copy a clean test tree from the exist
 rm -rf pandas-testing/                # full reset, e.g. after a pandas version change or a change to run-pandas-tests.sh
 ```
 
-The cudf Python package is almost entirely pure Python. For **inplace installs** (e.g. `pip install -e .`), changes to `.py` files take effect immediately — no rebuild is needed. For non-inplace installs (e.g. `./build.sh`), you must either reinstall or copy changed files to site-packages.
+Set up the development environment as the `build-test-cudf` skill says, with libcudf, pylibcudf, and cudf built and cudf installed in editable mode. The cudf Python package is almost entirely pure Python, so changes to `.py` files then take effect immediately — no rebuild is needed.
 
 ---
 

@@ -8,7 +8,7 @@ description: Use when updating Narwhals for cudf-polars and cudf testing in CI
 This skill updates the Narwhals unit testing for cudf-polars and cudf in CI. A successful update involves verifying locally that the variations of Narwhals unit test run in `ci/test_narwhals.sh` all pass.
 
 ## Prerequisites
-1. Prompt the user for a suitable development environment that contains both cudf and cudf-polars.
+1. Set up the development environment as the `build-test-cudf` skill says, with cudf and cudf_polars built.
 2. Prompt the user for the target Narwhals version for the upgrade.
 
 Notes on the development environment:
@@ -27,13 +27,13 @@ Ensure the Narwhals Git source tree is checked-out to the target upgrade version
 
 [Recent](https://github.com/narwhals-dev/narwhals/issues/3811) Narwhals versions use the `uv_build` build backend, so the editable install requires `uv` and `uv-build` in the environment and must be run with `--no-build-isolation`.
 
-For example, to clone Narwhals and install it in a fictional, conda development environment named "cudf-dev"
+For example, to clone Narwhals and install it, with the development environment active:
 ```bash
 NARWHALS_VERSION="v2.24.0"
 git clone https://github.com/narwhals-dev/narwhals.git --single-branch --branch $NARWHALS_VERSION /tmp/narwhals
 cd /tmp/narwhals
-conda run -n cudf-dev pip install uv uv-build
-conda run -n cudf-dev pip install -U -e . --no-build-isolation
+pip install uv uv-build
+pip install -U -e . --no-build-isolation
 ```
 
 ## Step 3. Iterate and classify test failures from `pytest` invocations in `ci/test_narwhals.sh`

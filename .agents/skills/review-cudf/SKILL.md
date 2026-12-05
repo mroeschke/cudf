@@ -16,7 +16,8 @@ Accept a PR link or number, a checked-out PR, or a local diff.
   threads and submissions, including resolved and outside-diff comments.
   For local changes, record the compared revisions and uncommitted diff.
 - Use available GitHub tools or authenticated gh without printing credentials.
-  If authentication fails, stop and report it. If those tools are unavailable,
+  If gh authentication is missing, ask the user to run `gh auth login`, as
+  `build-test-cudf` says. If those tools are unavailable,
   use the public PR diff or REST API, or fetch the PR ref from a cuDF remote.
 - Read the root REVIEW_GUIDELINES.md and the guides applicable to the changed paths,
   including package-specific guides under python/pylibcudf and python/cudf_polars
@@ -40,7 +41,8 @@ gh pr diff <PR_NUMBER> --repo NVIDIA/cudf
 - Use the smallest experiment that resolves a material uncertainty: targeted
   builds, regression inputs, CPU/reference comparisons, sanitizers, or benchmarks.
   Use `build-test-cudf` for builds/tests or `perf-compare-cudf` for performance
-  comparisons, under .agents/skills/, in a supported environment.
+  comparisons, under .agents/skills/, in an environment that `build-test-cudf`
+  supports.
   A review need not run the full suite or manufacture a finding.
 - Verify that execution uses the reviewed sources and matching native libraries.
   Record relevant test selection, skips/xfails, dispatch conditions, and fallback

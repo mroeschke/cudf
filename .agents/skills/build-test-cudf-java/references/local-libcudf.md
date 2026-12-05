@@ -6,7 +6,7 @@ Use this path when the Java/JNI changes require a libcudf source build.
 
 Read `java/README.md` (section "Build From Source") for the current required libcudf flags and verify every one in `CMakeCache.txt`.
 
-Set the build directory to the libcudf build you intend to use. The repository default is shown here:
+Set the build directory to the libcudf build you intend to use: `cpp/build/latest` in a devcontainer, or `cpp/build` after `build.sh` in a local conda environment. The `build.sh` default is shown here:
 
 ```bash
 export CUDF_ROOT="$(git rev-parse --show-toplevel)"
@@ -21,7 +21,7 @@ grep -E \
   "$CUDF_CPP_BUILD_DIR/CMakeCache.txt"
 ```
 
-If any required flag is missing, rebuild libcudf with the [`build-test-cudf` skill](../../build-test-cudf/SKILL.md), passing the current flags from `java/README.md`. Ignore flags that CMake reports as unused.
+If any required flag is missing, rebuild libcudf as the [`build-test-cudf` skill](../../build-test-cudf/references/libcudf.md) says, passing the current flags from `java/README.md`. Ignore flags that CMake reports as unused.
 
 ## Configure and build JNI
 

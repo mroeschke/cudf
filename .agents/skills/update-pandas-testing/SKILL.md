@@ -8,16 +8,13 @@ description: Use when updating pandas for cudf.pandas testing in CI, or when upd
 This skill updates the pandas unit testing of cudf.pandas in CI. A successful update involves verifying locally that the pandas unit tests run by `ci/cudf_pandas_scripts/pandas-tests/run.sh` all pass.
 
 ## Prerequisites
-1. Prompt the user for a development environment. Assume that the provided environment already contains cudf, the target version of pandas, and the pandas test dependencies.
-2. If the user does not provide an environment, create one from the newest file in `conda/environments/` for the machine's CUDA major version and CPU architecture (`all_cuda-<CUDA major><CUDA minor>_arch-<arch>.yaml`), then add the `test_python_pandas_tests` dependencies, which you generate with `rapids-dependency-file-generator` from the `pandas_tests` file key in `dependencies.yaml`. Neither file contains cudf. Build and install cudf into the new environment in editable mode.
-
-    For example, to create a fictional conda development environment named "cudf-dev", replacing the placeholders with the values for the machine
+1. Set up the development environment as the `build-test-cudf` skill says, with libcudf, pylibcudf, and cudf built and cudf installed in editable mode.
+2. Make sure that the environment contains the target version of pandas and the pandas test dependencies. The `test_python_pandas_tests` dependencies come from the `pandas_tests` file key in `dependencies.yaml`. The `conda/environments/` files do not contain them. In a conda environment, add them like this:
     ```bash
-    conda env create -n cudf-dev -f conda/environments/all_cuda-<CUDA major><CUDA minor>_arch-<arch>.yaml
-    rapids-dependency-file-generator --file-key pandas_tests --output conda --matrix "" > /tmp/pandas_tests.yaml
-    conda env update -n cudf-dev -f /tmp/pandas_tests.yaml
-    conda run -n cudf-dev ./build.sh libcudf pylibcudf cudf --pydevelop
+    rapids-dependency-file-generator --file-key pandas_tests --output conda --matrix "" > "${TMPDIR:-/tmp}/pandas_tests.yaml"
+    conda env update -n <environment> -f "${TMPDIR:-/tmp}/pandas_tests.yaml"
     ```
+    In a pip devcontainer, generate them with `--output requirements` instead and install them with `pip install -r`.
 
 Notes on the development environment:
 - cudf must be installed in editable mode from this repository. `run-pandas-tests.sh` loads the plugin as `-p cudf.pandas.scripts.pandas-testing-plugin`, so the plugin is imported from the installed cudf package. If cudf is not an editable install, edits to `python/cudf/cudf/pandas/scripts/pandas-testing-plugin.py` have no effect. Verify with `python -c "import cudf; print(cudf.__file__)"`.

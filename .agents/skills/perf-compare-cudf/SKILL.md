@@ -15,12 +15,9 @@ Run the same selected libcudf NVBench benchmarks on the target (current WIP or c
 
 ## Prerequisites
 
-- For PR targets, **`gh` CLI** authenticated — run `gh auth status`. If not authenticated, guide the user to run:
-   ```bash
-   gh auth login
-   ```
-  The token needs `repo` scope. Do **not** run `gh auth token` from within the agent.
-- Ensure we are in the cudf devcontainer (username `coder`). If not, stop and ask the user for instructions.
+- For PR targets, **`gh` CLI** authenticated — run `gh auth status`. If not authenticated, ask the user to run `gh auth login`, as the `build-test-cudf` skill says. The token needs `repo` scope.
+- A devcontainer or a local conda environment that can build libcudf. Detect it as the `build-test-cudf` skill says, and read its `references/libcudf.md`.
+- Set `BUILD_DIR` to the libcudf build directory: `cpp/build/latest` in a devcontainer, `cpp/build` in a local conda environment.
 
 ## 1. Prepare
 
@@ -44,10 +41,13 @@ Run the same selected libcudf NVBench benchmarks on the target (current WIP or c
 - On the first build for a checkout, force CMake reconfiguration to enable benchmarks:
 
 ```bash
+# Devcontainer
 configure-cudf-cpp -DBUILD_BENCHMARKS=ON
 build-cudf-cpp
+# Local conda environment; -n skips the install, so the environment keeps its libcudf
+./build.sh libcudf benchmarks -n
 ```
-- Re-run `configure-cudf-cpp -DBUILD_BENCHMARKS=ON` if the build directory is cleaned or CMake options may have changed.
+- In a devcontainer, re-run `configure-cudf-cpp -DBUILD_BENCHMARKS=ON` if the build directory is cleaned or CMake options may have changed.
 - If needed, refer to the `build-test-cudf` skill for instructions and troubleshooting.
 
 ## 3. Choose Benchmarks
@@ -57,22 +57,22 @@ build-cudf-cpp
   ```bash
   git diff --name-only <cudf-remote>/main...HEAD
   ```
-- Benchmark binaries live under `cpp/build/latest/benchmarks/*_NVBENCH`.
+- Benchmark binaries live under `$BUILD_DIR/benchmarks/*_NVBENCH`.
 - Inspect candidate binaries from the target build:
   ```bash
-  cpp/build/latest/benchmarks/<BENCH> --list
-  cpp/build/latest/benchmarks/<BENCH> --help-axes
+  $BUILD_DIR/benchmarks/<BENCH> --list
+  $BUILD_DIR/benchmarks/<BENCH> --help-axes
   ```
 - Confirm benchmark binaries and axis coverage with the user. Use a small, representative axis subset by default; use full coverage only when requested or necessary.
 - Record exact `-b` and `-a` options. Reuse them unchanged on both branches.
 
 ## 4. Run Target
 
-- Pick an idle GPU with `nvidia-smi`. Do this every time before running anything (target or main run); if the same GPU is no longer idle, pick another one, wait, or ask before continuing.
+- Pick an idle GPU as the `build-test-cudf` skill says, every time before running anything (target or main run).
 - Run on one masked device only: `CUDA_VISIBLE_DEVICES=<idx>` and `-d 0`.
 - Write target JSON and log files under `benchmark_compare/<ts>/target/`, for example:
   ```bash
-  CUDA_VISIBLE_DEVICES=<idx> cpp/build/latest/benchmarks/<BENCH> -d 0 \
+  CUDA_VISIBLE_DEVICES=<idx> $BUILD_DIR/benchmarks/<BENCH> -d 0 \
     -b <bench_name> -a <axis=...> ... \
     --json benchmark_compare/<ts>/target/<BENCH>.json 2>&1 | tee benchmark_compare/<ts>/target/<BENCH>.log
   ```
@@ -96,9 +96,9 @@ Follow configure, build and benchmark run steps as for the target. Run the same 
 Use NVBench's comparison script from the build tree:
 
 ```bash
-NVBENCH_SCRIPTS=cpp/build/latest/_deps/nvbench-src/python/scripts
+NVBENCH_SCRIPTS=$BUILD_DIR/_deps/nvbench-src/python/scripts
 test -f "$NVBENCH_SCRIPTS/nvbench_compare.py" || \
-  NVBENCH_SCRIPTS=cpp/build/latest/_deps/nvbench-src/scripts
+  NVBENCH_SCRIPTS=$BUILD_DIR/_deps/nvbench-src/scripts
 PYTHONPATH="$NVBENCH_SCRIPTS" python "$NVBENCH_SCRIPTS/nvbench_compare.py" \
   --threshold-diff 0.05 --no-color benchmark_compare/<ts>/main benchmark_compare/<ts>/target \
   | tee benchmark_compare/<ts>/COMPARISON.md

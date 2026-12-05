@@ -23,8 +23,8 @@ in `ci/test_wheel_cudf_polars.sh`) does exactly that, and a test, xfail or asser
 ## Prerequisites
 
 Ask the user for:
-- a working GPU (check `nvidia-smi`). Build the environment yourself in Step 2 the way CI does; only ask the user for one if that is
-  not possible;
+- a working GPU (choose one as the `build-test-cudf` skill says). Build the environment yourself in Step 2 the way CI does; only ask
+  the user for one if that is not possible;
 - the target Polars version (default: the newest release, `pip index versions polars`);
 - the target Narwhals version, only if narwhals must change.
 
@@ -50,10 +50,9 @@ Ground rules:
   runs (`--maxfail=300`, `--maxfail=100000`). Read CI logs with
   `gh pr checks <pr>` and `gh run view --job <job-id> --log-failed`. PR CI also runs only the upstream tests selected by the GPU run
   list (see `references/upstream-tests.md`), so a green PR says nothing about the unselected tests.
-- **Shared GPUs.** Check `nvidia-smi` before every run and never disturb other people's work. Use one GPU per process
-  (`CUDA_VISIBLE_DEVICES`) and keep concurrent jobs on different GPUs. The streaming engine (and the xdist plugin runs) abort with
-  `No GPUs found on current NUMA node N` when the process runs on CPUs of the other NUMA node. Find the GPU's node with
-  `nvidia-smi topo -m` and pin: `numactl --cpunodebind=<node> --membind=<node> python -m pytest ...`. The `in-memory` engine is unaffected.
+- **Shared GPUs.** Choose GPUs as the `build-test-cudf` skill says: one GPU per process, and concurrent jobs on different GPUs.
+  The streaming engine (and the xdist plugin runs) need the NUMA pinning in `build-test-cudf`'s `references/cudf_polars.md`.
+  The `in-memory` engine is unaffected.
 - `pytest-cov` can under-report: lines such as `raise NotImplementedError(...)` that a test provably executes may show as missed in a
   full run. Before adding a pragma or a test, confirm a line is really unreachable by tracing it:
   run the query under `sys.settrace` (or with `pytest <that test file> --cov`) and see whether the line executes. Only lines that are
@@ -170,8 +169,8 @@ Do this right after the pin and the generator run, so the environment matches wh
    `test_cudf_polars_compat`, and `test_cudf_polars_quent` (`ci/test_python_cudf_polars.sh`, which also reads the polars version from the matrix). For a local
    environment, `conda env create -n <name> -f conda/environments/all_cuda-<ver>_arch-<arch>.yaml` is the same set of packages.
    If the new polars release is not on conda-forge yet, `pip install polars==X.Y.Z` into the environment and run `pip check`.
-4. Build or install cudf-polars and the related libraries into it: `pip install -e python/cudf_polars`, with pylibcudf and libcudf
-   from the nightly channel unless you are changing C++. Confirm `python -c "import polars, cudf_polars; print(polars.__version__)"`.
+4. Build cudf-polars into it as the `build-test-cudf` skill says (`references/cudf_polars.md`). Nightly packages of libcudf, pylibcudf,
+   and cudf_streaming are enough unless you are changing C++ or Cython. Confirm `python -c "import polars, cudf_polars; print(polars.__version__)"`.
 
 To reproduce a failing CI job in its own container instead, use the `reproduce-ci` skill.
 
@@ -206,7 +205,7 @@ directory.) Notes:
 - Tests are parametrised over executors (`in-memory`, `spmd`, `ray`, `dask`). Install the extras above so all of them run. If
   one cannot, exclude it with `-k` and **say so in the PR**; never exclude a failure you do not understand.
 - To triage everything in one pass use `--maxfail=300` instead of `-x`. A full run takes about 5 minutes with 4 xdist workers on
-  one GPU. Use at most one GPU per concurrent job (`CUDA_VISIBLE_DEVICES`).
+  one GPU.
 - For every failing test, find the root cause. If it is a small fix, fix it and keep the test. If it is a larger change, make
   the translator fall back, mark the test with a reason and a link to a drafted issue, and list it for the user.
 - Delete tests that no longer assert anything, and rewrite legacy canary tests (for example "unsupported feature" tests) when the

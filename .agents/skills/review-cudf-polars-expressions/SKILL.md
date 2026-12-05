@@ -14,12 +14,12 @@ This skill gives the procedure and implementation patterns to support Polars' Ex
 
 ## Prerequisites
 
-1. Identify a suitable cudf-polars development environment, if not provided by the user, and ensure the Polars version is the latest supported version by cudf-polars.
+1. Set up the development environment as the `build-test-cudf` skill says, with cudf_polars built. Ensure the Polars version is the latest supported version by cudf-polars.
 2. Identify a directory that contains the Polars source code to use as a reference for implementations. If it is not provided by the user or one cannot be identified, clone it to a temporary location. Ensure the Polars Git source tree is checked-out to the same Polars version installed in the development environment.
 
-For example, to clone Polars matching the Polars version in a fictional, conda development environment named "cudf-dev"
+For example, to clone Polars matching the Polars version of the active development environment:
 ```bash
-POLARS_VERSION=$(conda run -n cudf-dev python -c "import polars as pl; print(pl.__version__)")
+POLARS_VERSION=$(python -c "import polars as pl; print(pl.__version__)")
 git clone https://github.com/pola-rs/polars.git --single-branch --branch py-$POLARS_VERSION /tmp/polars
 ```
 
@@ -61,7 +61,7 @@ Start with scoping an implementation for the single partition path for cudf-pola
 
 1. An expression implementation should belong in the `python/cudf_polars/cudf_polars/dsl/expressions` directory.
 2. Review the `pylibcudf` API to find the appropriate function or functions needed for the implementation.
-    1. Additionally review the `libcudf` public API as a function may be appropriate but not exposed through `pylibcudf`. If needed, expose this API through `pylibcudf` as part of the implementation. `pylibcudf` will need to be rebuilt from source in order to test the implementation.
+    1. Additionally review the `libcudf` public API as a function may be appropriate but not exposed through `pylibcudf`. If needed, expose this API through `pylibcudf` as part of the implementation. `pylibcudf` will need to be rebuilt from source in order to test the implementation (see the `build-test-cudf` skill).
     2. Minimize the amount of kernel launches by using specific `pylibcudf` functions where possible. Evaluate using `pylibcudf.expressions` where sensible for combining several operations.
     3. Do not use any `pylibcudf` methods that are deprecated.
     4. Implement any short-circuiting opportunities by checking Column properties like the `null_count` or `size` that minimizes `pylibcudf` calls.

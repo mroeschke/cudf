@@ -19,7 +19,7 @@ conda search --override-channels \
   "libcudf=${LIBCUDF_SERIES}.*"
 ```
 
-The build string ends in the first eight characters of the source commit, as defined by `conda/recipes/libcudf/recipe.yaml`. Prefer a build ending in the first eight characters of `REQUIRED_COMMIT`; if it is unavailable, use `git merge-base --is-ancestor <PACKAGE_COMMIT> "$REQUIRED_COMMIT"` to select the nearest available ancestor. Match the CUDA major version used by the devcontainer. Use an existing conda environment, or create one before installing the package.
+The build string ends in the first eight characters of the source commit, as defined by `conda/recipes/libcudf/recipe.yaml`. Prefer a build ending in the first eight characters of `REQUIRED_COMMIT`; if it is unavailable, use `git merge-base --is-ancestor <PACKAGE_COMMIT> "$REQUIRED_COMMIT"` to select the nearest available ancestor. Match the CUDA major version of the environment. Use an existing conda environment, or create one before installing the package.
 
 Let conda solve libcudf's declared dependencies instead of pinning its transitive libraries manually. Preview the solution, then install the same exact libcudf build:
 
