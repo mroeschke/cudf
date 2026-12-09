@@ -45,11 +45,9 @@ Ground rules:
 
 - Run long suites in the background with output to a log file, and check them later rather than waiting inline.
 - The narwhals pin lives in `dependencies.yaml` (`depends_on_narwhals`); read it there instead of assuming a version.
-- **CI under-reports failures.** Every test job stops at its first failure (`-x`, or xdist "stopping after N failures"), so a red PR
-  shows only a handful of tests, and the full local runs find many more. Treat CI as a smoke signal and triage from full local
-  runs (`--maxfail=300`, `--maxfail=100000`). Read CI logs with
-  `gh pr checks <pr>` and `gh run view --job <job-id> --log-failed`. PR CI also runs only the upstream tests selected by the GPU run
-  list (see `references/upstream-tests.md`), so a green PR says nothing about the unselected tests.
+- **PR CI runs only part of the upstream suite.** It runs only the upstream tests selected by the GPU run list (see
+  `references/upstream-tests.md`), so a green PR says nothing about the unselected tests. Triage from full local runs. Read CI logs
+  with `gh pr checks <pr>` and `gh run view --job <job-id> --log-failed`.
 - **Shared GPUs.** Choose GPUs as the `build-test-cudf` skill says: one GPU per process, and concurrent jobs on different GPUs.
   The streaming engine (and the xdist plugin runs) need the NUMA pinning in `build-test-cudf`'s `references/cudf_polars.md`.
   The `in-memory` engine is unaffected.
@@ -137,7 +135,7 @@ file and use it for every later `pip install`:
 Run from the repo root with the target polars installed. Mirror CI (`ci/test_python_cudf_polars.sh`):
 
 ```bash
-./ci/run_cudf_polars_pytests.sh -x --numprocesses=4 --dist=worksteal \
+./ci/run_cudf_polars_pytests.sh --numprocesses=4 --dist=worksteal \
     --cov-config=./pyproject.toml --cov=cudf_polars --cov-fail-under=100 \
     --cov-report=term-missing:skip-covered
 ```
@@ -148,8 +146,7 @@ directory.) Notes:
   passing xfail fails the run.
 - Tests are parametrised over executors (`in-memory`, `spmd`, `ray`, `dask`). Install the extras above so all of them run. If
   one cannot, exclude it with `-k` and **say so in the PR**; never exclude a failure you do not understand.
-- To triage everything in one pass use `--maxfail=300` instead of `-x`. A full run takes about 5 minutes with 4 xdist workers on
-  one GPU.
+- A full run takes about 5 minutes with 4 xdist workers on one GPU.
 - For every failing test, find the root cause. If it is a small fix, fix it and keep the test. If it is a larger change, make
   the translator fall back, mark the test with a reason and a link to a drafted issue, and list it for the user.
 - Delete tests that no longer assert anything, and rewrite legacy canary tests (for example "unsupported feature" tests) when the
@@ -174,7 +171,7 @@ POLARS_DIR=<dir>/polars ./ci/run_cudf_polars_polars_tests.sh --engine spmd
 POLARS_DIR=<dir>/polars ./ci/run_cudf_polars_polars_tests.sh --engine spmd --inject-gpu-engine-blocksize small
 ```
 
-The script hardcodes `-x` (fail fast) because failures pollute state. To triage the whole suite locally pass `--maxfail=100000`
+To triage the whole suite locally pass `--maxfail=100000`
 (a later option wins, and the deselection files and warning filters are kept), then rerun without it at the end to confirm a clean
 pass. Install the requirements with the constraints file from Step 4 (`pip install -c constraints.txt -r ...`) or the resolver can
 move polars/pandas/pytest. Check whether each `sed` pin in the CI script is still needed (for example `duckdb<2` once polars

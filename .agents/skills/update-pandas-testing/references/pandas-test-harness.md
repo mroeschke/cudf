@@ -61,22 +61,31 @@ not fail the run.
 
 ## The plugin dictionaries
 
-Each dictionary has keys that are pytest node IDs of the form
-`tests/<path>.py::<test>[<params>]`, relative to `pandas-testing/pandas-tests/`,
-and values that are a short reason. Keep the keys in each dictionary in
+Most dictionaries have keys that are pytest node IDs of the form
+`tests/<path>.py::<test>[<params>]`, and values that are a short reason.
+`NODEIDS_PATHS_TO_SKIP` has keys that are only file paths (`tests/<path>.py`)
+or directory paths (`tests/<dir>/`). All paths and node IDs are relative to
+`pandas-testing/pandas-tests/`. Keep the keys in each dictionary in
 alphabetical order.
 
-| Dictionary | Marker applied | Use for |
+| Dictionary | Action | Use for |
 |---|---|---|
-| `NODEIDS_TO_SKIP` | `skip` | Tests of behavior that cudf.pandas cannot support, for example tests of private pandas APIs |
-| `NODEIDS_PATHS_TO_SKIP` | `skip` | Keys are node ID prefixes; skips a whole file, directory, or test name |
+| `NODEIDS_PATHS_TO_SKIP` | Ignore at collection | Whole files or directories of tests that cudf.pandas cannot support |
+| `NODEIDS_TO_SKIP` | Deselect before running | Individual tests of behavior that cudf.pandas cannot support, for example tests of private pandas APIs |
 | `NODEIDS_TO_SKIP_WHEN_SHARDED` | `skip`, only with `--num-shards` > 1 | Tests that fail only because sharding changes the test order |
 | `NODEIDS_THAT_MAY_FAIL` | `xfail(strict=False)` | Flaky or environment-sensitive tests |
 | `NODEIDS_THAT_FAIL` | `xfail` (strict) | Tests that fail because of a bug in cudf.pandas, or a bug or bad assumption in pandas |
 
-`pytest_collection_modifyitems` checks the dictionaries in this order and
-applies only the first match: `NODEIDS_TO_SKIP`, `NODEIDS_TO_SKIP_WHEN_SHARDED`,
-`NODEIDS_PATHS_TO_SKIP`, `NODEIDS_THAT_MAY_FAIL`, `NODEIDS_THAT_FAIL`.
+By default, `pytest_ignore_collect` ignores every file and directory in
+`NODEIDS_PATHS_TO_SKIP`, and `pytest_collection_modifyitems` deselects every
+test in `NODEIDS_TO_SKIP`. These tests do not appear in the output at all. Pass
+`--collect-skipped` to collect them with `skip` markers instead, for example to
+list every test with `--collect-only`.
+
+`pytest_ignore_collect` and `pytest_collection_modifyitems` apply only the first
+matching dictionary in this order: `NODEIDS_TO_SKIP`,
+`NODEIDS_TO_SKIP_WHEN_SHARDED`, `NODEIDS_PATHS_TO_SKIP`,
+`NODEIDS_THAT_MAY_FAIL`, `NODEIDS_THAT_FAIL`.
 
 A test in `NODEIDS_THAT_FAIL` that now passes reports `XPASS(strict)`. Remove
 its entry. A test that pandas itself marks `xfail(strict=True)` and that passes

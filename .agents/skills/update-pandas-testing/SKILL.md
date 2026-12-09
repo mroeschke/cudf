@@ -32,9 +32,9 @@ The scripts in `.agents/skills/update-pandas-testing/scripts/` make this determi
     PANDAS_VERSION=$(python -c "import pandas; print(pandas.__version__)")
     git clone https://github.com/pandas-dev/pandas --depth=1 -b "v${PANDAS_VERSION}" pandas-testing/pandas
     ```
-2. Collect the node ids of the tests. This also creates `pandas-testing/pandas-tests`. The script exits with status 1 after a `--collect-only` run because it finds no report log to move; this is expected.
+2. Collect the node ids of all tests, including skipped tests. This also creates `pandas-testing/pandas-tests`. The script exits with status 1 after a `--collect-only` run because it finds no report log to move. This is expected.
     ```bash
-    bash <cudf repo>/python/cudf/cudf/pandas/scripts/run-pandas-tests.sh --collect-only -q > collected.txt
+    bash <cudf repo>/python/cudf/cudf/pandas/scripts/run-pandas-tests.sh --collect-only -q --collect-skipped > collected.txt
     ```
 3. Collect the public API into a text file with one fully qualified name per line, for example `pandas.DataFrame.groupby`. Use this file to check by hand whether a name is public, for example with `grep -x "pandas.Series.str.lower" public_api.txt`.
     ```bash
@@ -86,15 +86,16 @@ for name in (
 ):
     for key in sorted(set(plugin[name]) - collected):
         print(name, key)
-for prefix in plugin["NODEIDS_PATHS_TO_SKIP"]:
+for path in plugin["NODEIDS_PATHS_TO_SKIP"]:
+    prefix = path if path.endswith("/") else f"{path}::"
     if not any(nodeid.startswith(prefix) for nodeid in collected):
-        print("NODEIDS_PATHS_TO_SKIP", prefix)
+        print("NODEIDS_PATHS_TO_SKIP", path)
 ```
-The `-m "not slow and not single_cpu and not db and not network"` filter in `run-pandas-tests.sh` deselects some tests. Before removing a key, confirm that it is truly gone from the new pandas test suite (for example with `grep` in `pandas-testing/pandas-tests`) and not only deselected by a marker.
+The `-m "not slow and not single_cpu and not db and not network"` filter in `run-pandas-tests.sh` deselects some tests. Before removing a key, make sure that it is truly gone from the new pandas test suite (for example with `grep` in `pandas-testing/pandas-tests`) and not only deselected by a marker.
 
 ### Remove entries that never apply
 
-`pytest_collection_modifyitems` applies only the first dictionary that matches a test, in the order given in `references/pandas-test-harness.md`. List the entries that an earlier dictionary already covers:
+`pytest_ignore_collect` and `pytest_collection_modifyitems` apply only the first dictionary that matches a test, in the order given in `references/pandas-test-harness.md`. List the entries that an earlier dictionary already covers:
 ```python
 import runpy
 
@@ -102,7 +103,9 @@ plugin = runpy.run_path(
     "<cudf repo>/python/cudf/cudf/pandas/scripts/pandas-testing-plugin.py"
 )
 skip = set(plugin["NODEIDS_TO_SKIP"])
-paths = tuple(plugin["NODEIDS_PATHS_TO_SKIP"])
+paths = tuple(
+    p if p.endswith("/") else f"{p}::" for p in plugin["NODEIDS_PATHS_TO_SKIP"]
+)
 may_fail = set(plugin["NODEIDS_THAT_MAY_FAIL"])
 for name in (
     "NODEIDS_TO_SKIP_WHEN_SHARDED",
@@ -111,18 +114,23 @@ for name in (
 ):
     for key in sorted(set(plugin[name]) & skip):
         print(name, key, "is in NODEIDS_TO_SKIP")
-for name in ("NODEIDS_TO_SKIP", "NODEIDS_THAT_MAY_FAIL", "NODEIDS_THAT_FAIL"):
+for name in (
+    "NODEIDS_TO_SKIP",
+    "NODEIDS_TO_SKIP_WHEN_SHARDED",
+    "NODEIDS_THAT_MAY_FAIL",
+    "NODEIDS_THAT_FAIL",
+):
     for key in sorted(plugin[name]):
         if key.startswith(paths):
-            print(name, key, "is under a NODEIDS_PATHS_TO_SKIP prefix")
+            print(name, key, "is under a NODEIDS_PATHS_TO_SKIP path")
 for key in sorted(set(plugin["NODEIDS_THAT_FAIL"]) & may_fail):
     print("NODEIDS_THAT_FAIL", key, "is in NODEIDS_THAT_MAY_FAIL")
 ```
-Remove each listed entry from the dictionary named first on its line. The one exception is a `NODEIDS_TO_SKIP` entry under a `NODEIDS_PATHS_TO_SKIP` key that is the node id of that single test. In that case, keep the `NODEIDS_TO_SKIP` entry and remove the `NODEIDS_PATHS_TO_SKIP` entry. A test in both `NODEIDS_TO_SKIP_WHEN_SHARDED` and `NODEIDS_THAT_MAY_FAIL` is intended: it is skipped when sharded and allowed to fail otherwise. Run this check again before sorting the dictionaries.
+Remove each listed entry from the dictionary named first on its line. A test in both `NODEIDS_TO_SKIP_WHEN_SHARDED` and `NODEIDS_THAT_MAY_FAIL` is intended. It is skipped when sharded and allowed to fail otherwise. Run this check again before sorting the dictionaries.
 
 ### Run the tests
 
-1. Run the same `run-pandas-tests.sh` command that `ci/cudf_pandas_scripts/pandas-tests/run.sh` runs, from the fresh working directory, and pipe the output to a file. Omit `--junitxml` and the sharding arguments, so the full suite runs unsharded like the nightly job:
+1. Run the same `run-pandas-tests.sh` command that `ci/cudf_pandas_scripts/pandas-tests/run.sh` runs, from the fresh working directory, and pipe the output to a file. Omit `--junitxml` and the sharding arguments, to run the full suite unsharded:
     ```bash
     bash <cudf repo>/python/cudf/cudf/pandas/scripts/run-pandas-tests.sh \
       --numprocesses 8 \
@@ -138,7 +146,7 @@ Remove each listed entry from the dictionary named first on its line. The one ex
     ```
     `python <cudf repo>/python/cudf/cudf/pandas/scripts/analyze-test-failures.py pandas-testing/pr.json "<file-or-pattern>"` prints the most common failures for a group of tests.
 3. For each failing test:
-    * If a test is failing because it exercises behavior that cannot be supported in cudf.pandas, add a key, value pair to the `NODEIDS_TO_SKIP` dictionary where the key is the node id and the value is a short reason for skipping. If every test in a file or directory fails for the same reason, add the prefix to `NODEIDS_PATHS_TO_SKIP` instead.
+    * If a test is failing because it exercises behavior that cannot be supported in cudf.pandas, add a key, value pair to the `NODEIDS_TO_SKIP` dictionary where the key is the node id and the value is a short reason for skipping. If every test in a file or directory fails for the same reason, add the file or directory path to `NODEIDS_PATHS_TO_SKIP` instead.
     * If a test is failing because of a bug in cudf.pandas, or a bug or bad assumption in pandas, add a key, value pair to the `NODEIDS_THAT_FAIL` dictionary where the key is the node id and the value is `"TODO: Fails starting with pandas version <version>"`.
     * If a test fails only on some runs, or only because of the installed version of an optional dependency, add a key, value pair to `NODEIDS_THAT_MAY_FAIL` where the key is the node id and the value is `"TODO: Fails starting with pandas version <version>"`.
     * In both reasons, `<version>` is the pandas version installed in the development environment (`python -c "import pandas; print(pandas.__version__)"`), for example `"TODO: Fails starting with pandas version 3.0.6"`.
@@ -148,7 +156,9 @@ Remove each listed entry from the dictionary named first on its line. The one ex
 
 ### Run the tests with sharding
 
-Pull request CI splits the suite across shards (see `NUM_SHARDS` in the `pandas-tests-shards` job in `.github/workflows/pr.yaml`). Sharding changes the order the tests run in, which exposes order-dependent behavior in cudf.pandas. After the unsharded run passes, run each shard by adding `--shard-id <i> --num-shards <NUM_SHARDS>` to the command above for every `i` from `0` to `NUM_SHARDS - 1`. Add tests that fail only in a sharded run to `NODEIDS_TO_SKIP_WHEN_SHARDED`, and repeat until every shard reports no failures.
+After the unsharded suite passes for a pandas version update, follow the [refresh-pandas-shard-timings skill](../refresh-pandas-shard-timings/SKILL.md). Reuse the passing report if the runner produced representative timings. Include the verified snapshot with the pandas upgrade.
+
+For marker-only updates, follow the same skill's **Verify both shard layouts** section using the checked-in snapshot.
 
 Importantly when evaluating failing tests, do **not** attempt to fix cudf.pandas to solve the failures. This is out of scope.
 
